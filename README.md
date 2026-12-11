@@ -10,7 +10,7 @@ This is a public source repository. The package remains marked private in `packa
 
 ## Requirements
 
-- Node.js 20.18 or newer.
+- Node.js 22.13 or newer.
 - Docker Desktop or Docker Engine for the `wp-env` provider.
 - Composer or any other host tools declared by the consuming project's preparation steps.
 
@@ -77,7 +77,7 @@ Place `wp-agent-sandbox.config.json` at the consuming project root. The CLI disc
   },
   "wordpress": {
     "version": "latest",
-    "phpVersion": "8.3",
+    "phpVersion": "8.4",
     "multisite": true
   },
   "prepare": [
@@ -102,7 +102,11 @@ Place `wp-agent-sandbox.config.json` at the consuming project root. The CLI disc
 }
 ```
 
-`wordpress.version` is optional and defaults to `"latest"`, which installs the newest stable WordPress release in both providers (wp-env `core: null`, Playground `--wp=latest`). Default to the latest release; pin a version such as `"6.8"` (a `WordPress/WordPress` Git tag for wp-env) only when a task requires testing a specific release. `wordpress.phpVersion` is also optional and defaults to `"8.3"`. `wp-agent-sandbox check` reports the resolved WordPress and PHP versions.
+`wordpress.version` is optional and defaults to `"latest"`, which installs the newest stable WordPress release in both providers. For wp-env the CLI resolves `"latest"` through the WordPress.org version API and installs the official release package (`downloads.wordpress.org/release/wordpress-<version>.zip`), the same files a real site gets. Default to the latest release; pin a version such as `"6.8"` only when a task requires testing a specific release. A value that is not a release number, such as `"6.8-branch"`, is used as a `WordPress/WordPress` Git ref. `wordpress.phpVersion` is also optional and defaults to `"8.4"`. `wp-agent-sandbox check` reports the configured WordPress and PHP versions, and for `"latest"` the release it currently resolves to (or `null` when WordPress.org cannot be reached).
+
+Because the release package is used, a sandbox has the same bundled themes and plugins as a fresh install: the recent default themes plus Hello Dolly and Akismet (inactive). Older default themes are not installed; list one in `wordpress.themes` when a test needs it, for example `"https://downloads.wordpress.org/theme/twentytwentyone.zip"`.
+
+Playground `httpChecks` are paths requested by `verify`. Redirects are followed with their cookies (Playground's auto-login answers the first request with one), and a check passes only when the final response is 2xx.
 
 Preparation entries marked `"optional": true` run only when selected with `--prepare <id>`. Profiles can compose other profiles with `"extends": ["minimal"]`. Seed commands are ordinary WP-CLI argument arrays, so they can run idempotent project-owned PHP scripts that create plugin tables, options, users, settings, and demo content.
 

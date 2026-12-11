@@ -32,18 +32,22 @@
           "type": "string",
           "minLength": 1,
           "default": "latest",
-          "description": "WordPress version. \"latest\" (the default when omitted) installs the newest stable release; pin a version such as \"6.8\" only when a specific release must be tested."
+          "description": "WordPress version. \"latest\" (the default when omitted) installs the newest stable release from the official WordPress.org package; pin a release such as \"6.8\" only when a specific release must be tested. Non-release values (such as \"6.8-branch\") are used as WordPress/WordPress Git refs by wp-env."
         },
         "phpVersion": {
           "type": "string",
           "minLength": 1,
-          "default": "8.3",
-          "description": "PHP version. Defaults to 8.3 when omitted."
+          "default": "8.4",
+          "description": "PHP version. Defaults to 8.4 when omitted."
         },
         "multisite": { "type": "boolean" },
         "config": { "type": "object" },
         "plugins": { "type": "array", "items": { "type": "string" } },
-        "themes": { "type": "array", "items": { "type": "string" } }
+        "themes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "wp-env theme sources to install in addition to the default themes in the WordPress release package."
+        }
       },
       "additionalProperties": false
     },

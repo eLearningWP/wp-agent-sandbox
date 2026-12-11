@@ -39,6 +39,42 @@ async function waitForHttp( url, pid, timeoutMs = 180000 ) {
 	throw new Error( `Playground did not become ready: ${ lastError?.message ?? 'timeout' }` );
 }
 
+/**
+ * Requests a URL and follows redirects, keeping cookies between hops.
+ * Playground's auto-login answers a first request with a redirect that sets
+ * the auth cookie, so a check must follow it to reach the real response.
+ */
+export async function fetchFollowingRedirects( url, options = {} ) {
+	const fetchImpl = options.fetch ?? fetch;
+	const maxRedirects = options.maxRedirects ?? 10;
+	const cookies = new Map();
+	let current = new URL( url );
+	for ( let hop = 0; hop <= maxRedirects; hop += 1 ) {
+		const headers = {};
+		if ( cookies.size > 0 ) {
+			headers.cookie = [ ...cookies ].map( ( [ name, value ] ) => `${ name }=${ value }` ).join( '; ' );
+		}
+		const response = await fetchImpl( current, {
+			headers,
+			redirect: 'manual',
+			signal: AbortSignal.timeout( options.timeoutMs ?? 30000 ),
+		} );
+		for ( const cookie of response.headers.getSetCookie?.() ?? [] ) {
+			const [ pair ] = cookie.split( ';' );
+			const separator = pair.indexOf( '=' );
+			if ( separator > 0 ) {
+				cookies.set( pair.slice( 0, separator ).trim(), pair.slice( separator + 1 ).trim() );
+			}
+		}
+		const location = response.headers.get( 'location' );
+		if ( response.status < 300 || response.status >= 400 || ! location ) {
+			return response;
+		}
+		current = new URL( location, current );
+	}
+	throw new Error( `Too many redirects for ${ url }.` );
+}
+
 async function stopProcess( state ) {
 	if ( ! isAlive( state?.pid ) ) {
 		return;
@@ -153,11 +189,8 @@ export const playgroundProvider = {
 			throw new Error( 'Playground is not running.' );
 		}
 		for ( const check of ( context.profile.playground?.httpChecks ?? [] ) ) {
-			const response = await fetch( new URL( check, state.url ), {
-				redirect: 'manual',
-				signal: AbortSignal.timeout( 30000 ),
-			} );
-			if ( response.status >= 400 ) {
+			const response = await fetchFollowingRedirects( new URL( check, state.url ) );
+			if ( response.status < 200 || response.status >= 300 ) {
 				throw new Error( `Playground compatibility check ${ check } returned HTTP ${ response.status }.` );
 			}
 		}

@@ -6,7 +6,7 @@ export const CONFIG_FILENAME = 'wp-agent-sandbox.config.json';
 // "latest" resolves to the newest stable WordPress release in every provider.
 export const LATEST_WORDPRESS = 'latest';
 export const DEFAULT_WORDPRESS_VERSION = LATEST_WORDPRESS;
-export const DEFAULT_PHP_VERSION = '8.3';
+export const DEFAULT_PHP_VERSION = '8.4';
 
 async function exists( candidate ) {
 	try {

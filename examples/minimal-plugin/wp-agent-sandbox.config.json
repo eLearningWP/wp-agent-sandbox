@@ -1,0 +1,33 @@
+{
+  "$schema": "../../schema/config.schema.json",
+  "name": "example",
+  "project": {
+    "type": "plugin",
+    "slug": "example-plugin",
+    "entrypoint": "example-plugin.php"
+  },
+  "defaults": {
+    "provider": "wp-env",
+    "profile": "minimal",
+    "port": 8888
+  },
+  "wordpress": {
+    "multisite": false
+  },
+  "profiles": {
+    "minimal": {
+      "wpEnv": {
+        "seed": [["plugin", "activate", "example-plugin"]],
+        "verify": [
+          ["plugin", "is-active", "example-plugin"],
+          ["eval", "if ( wp_get_theme( 'twentyten' )->exists() ) { WP_CLI::error( 'Twenty Ten is installed: core did not come from the release package.' ); }"],
+          ["eval", "if ( ! rest_do_request( '/example/v1/ping' )->get_data()['pong'] ) { WP_CLI::error( 'Example route failed.' ); }"]
+        ]
+      },
+      "playground": {
+        "blueprint": "sandbox/minimal.blueprint.json",
+        "httpChecks": ["/wp-json/example/v1/ping"]
+      }
+    }
+  }
+}

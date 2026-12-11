@@ -1,0 +1,67 @@
+name: Provider smoke test
+
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'bin/**'
+      - 'examples/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        provider: [wp-env, playground]
+    env:
+      WP_AGENT_SANDBOX_HOME: ${{ github.workspace }}/.sandbox-state
+    defaults:
+      run:
+        working-directory: examples/minimal-plugin
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        working-directory: .
+        run: npm ci
+
+      - name: Start sandbox
+        run: node ../../bin/wp-agent-sandbox.js up --provider ${{ matrix.provider }} --json | tee "$RUNNER_TEMP/status.json"
+
+      - name: Verify profile
+        run: node ../../bin/wp-agent-sandbox.js verify --provider ${{ matrix.provider }}
+
+      - name: Check WordPress version and PHP
+        if: matrix.provider == 'wp-env'
+        run: |
+          latest=$(curl -fsS https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].version')
+          info=$(node ../../bin/wp-agent-sandbox.js wp -- eval 'echo "SMOKE wp=" . get_bloginfo( "version" ) . " php=" . PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION . "\n";')
+          echo "$info"
+          installed=$(echo "$info" | sed -n 's/.*SMOKE wp=\([^ ]*\).*/\1/p')
+          php=$(echo "$info" | sed -n 's/.*SMOKE wp=[^ ]* php=\([0-9.]*\).*/\1/p')
+          node ../../bin/wp-agent-sandbox.js wp -- theme list --fields=name,status
+          echo "latest=$latest installed=$installed php=$php"
+          test "$installed" = "$latest"
+          test "$php" = "8.4"
+
+      - name: Logs on failure
+        if: failure()
+        run: node ../../bin/wp-agent-sandbox.js logs --provider ${{ matrix.provider }} || true
+
+      - name: Destroy sandbox
+        if: always()
+        run: node ../../bin/wp-agent-sandbox.js destroy --provider ${{ matrix.provider }}

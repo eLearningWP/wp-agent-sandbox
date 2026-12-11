@@ -17,21 +17,49 @@ function generatedConfigPath( context ) {
 	return path.join( context.paths.root, 'wp-env.json' );
 }
 
+const VERSION_CHECK_URL = 'https://api.wordpress.org/core/version-check/1.7/';
+const RELEASE_VERSION = /^\d+\.\d+(\.\d+)?(-(alpha|beta|rc)\d*)?$/i;
+
 /**
- * Maps the manifest WordPress version to wp-env's `core` source. `null` makes
- * wp-env install the latest stable release; pinned versions use the matching
- * WordPress/WordPress Git tag.
+ * Resolves "latest" to the newest stable WordPress release number using the
+ * WordPress.org version-check API. Pinned versions pass through unchanged.
+ */
+export async function resolveWordPressVersion( version, fetchImpl = fetch ) {
+	if ( version && 'latest' !== version ) {
+		return version;
+	}
+	let response;
+	try {
+		response = await fetchImpl( VERSION_CHECK_URL, { signal: AbortSignal.timeout( 30000 ) } );
+	} catch ( error ) {
+		throw new Error( `Could not resolve the latest WordPress version: ${ error.message }` );
+	}
+	if ( ! response.ok ) {
+		throw new Error( `Could not resolve the latest WordPress version: HTTP ${ response.status }.` );
+	}
+	const latest = ( await response.json() ).offers?.[ 0 ]?.version;
+	if ( ! latest || ! RELEASE_VERSION.test( latest ) ) {
+		throw new Error( 'Could not resolve the latest WordPress version from WordPress.org.' );
+	}
+	return latest;
+}
+
+/**
+ * Maps a resolved WordPress version to wp-env's `core` source. Release numbers
+ * use the official WordPress.org release package (the files a real site gets,
+ * with only the recent default themes); any other value (a branch such as "6.8-branch") falls back
+ * to the matching WordPress/WordPress Git ref.
  */
 export function wpEnvCore( version ) {
-	if ( ! version || 'latest' === version ) {
-		return null;
+	if ( RELEASE_VERSION.test( version ) ) {
+		return `https://downloads.wordpress.org/release/wordpress-${ version }.zip`;
 	}
 	return `WordPress/WordPress#${ version }`;
 }
 
 async function writeGeneratedConfig( context ) {
 	const config = {
-		core: wpEnvCore( context.config.wordpress.version ),
+		core: wpEnvCore( await resolveWordPressVersion( context.config.wordpress.version ) ),
 		phpVersion: context.config.wordpress.phpVersion,
 		multisite: Boolean( context.config.wordpress.multisite ),
 		plugins: context.config.wordpress.plugins ?? [],
