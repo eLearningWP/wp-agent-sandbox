@@ -10,7 +10,7 @@ This is a public source repository. The package remains marked private in `packa
 
 ## Requirements
 
-- Node.js 20.18 or newer.
+- Node.js 22.13 or newer.
 - Docker Desktop or Docker Engine for the `wp-env` provider.
 - Composer or any other host tools declared by the consuming project's preparation steps.
 
@@ -77,7 +77,7 @@ Place `wp-agent-sandbox.config.json` at the consuming project root. The CLI disc
   },
   "wordpress": {
     "version": "latest",
-    "phpVersion": "8.3",
+    "phpVersion": "8.4",
     "multisite": true
   },
   "prepare": [
@@ -102,7 +102,7 @@ Place `wp-agent-sandbox.config.json` at the consuming project root. The CLI disc
 }
 ```
 
-`wordpress.version` is optional and defaults to `"latest"`, which installs the newest stable WordPress release in both providers. For wp-env the CLI resolves `"latest"` through the WordPress.org version API and installs the official release package (`downloads.wordpress.org/release/wordpress-<version>.zip`), the same files a real site gets. Default to the latest release; pin a version such as `"6.8"` only when a task requires testing a specific release. A value that is not a release number, such as `"6.8-branch"`, is used as a `WordPress/WordPress` Git ref. `wordpress.phpVersion` is also optional and defaults to `"8.3"`. `wp-agent-sandbox check` reports the configured WordPress and PHP versions.
+`wordpress.version` is optional and defaults to `"latest"`, which installs the newest stable WordPress release in both providers. For wp-env the CLI resolves `"latest"` through the WordPress.org version API and installs the official release package (`downloads.wordpress.org/release/wordpress-<version>.zip`), the same files a real site gets. Default to the latest release; pin a version such as `"6.8"` only when a task requires testing a specific release. A value that is not a release number, such as `"6.8-branch"`, is used as a `WordPress/WordPress` Git ref. `wordpress.phpVersion` is also optional and defaults to `"8.4"`. `wp-agent-sandbox check` reports the configured WordPress and PHP versions, and for `"latest"` the release it currently resolves to (or `null` when WordPress.org cannot be reached).
 
 wp-env sandboxes keep only the current default theme from core (for example Ipsum in WordPress 7.2): after start, every other bundled `Twenty*` theme is deleted from the sandbox's own core copy, so the site matches a fresh install rather than carrying every previous default theme. Themes listed in `wordpress.themes` and the active theme are never removed; to test against an older default theme, list it explicitly, for example `"https://downloads.wordpress.org/theme/twentytwentyfour.zip"`. Core's bundled plugins (Hello Dolly and Akismet) remain installed and inactive. Playground sandboxes install the release package as-is (its recent default themes included) and are not pruned.
 

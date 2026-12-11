@@ -5,7 +5,7 @@ import { loadConfig, resolveProfile } from './config.js';
 import { withFileLock } from './lock.js';
 import { prepareProject } from './prepare.js';
 import { sandboxId, statePaths } from './state.js';
-import { wpEnvProvider } from './providers/wp-env.js';
+import { resolveWordPressVersion, wpEnvProvider } from './providers/wp-env.js';
 import { playgroundProvider } from './providers/playground.js';
 
 const PROVIDERS = {
@@ -96,6 +96,7 @@ export async function main( argv = process.argv.slice( 2 ), cwd = process.cwd() 
 				profile: context.profileName,
 				wordpress: {
 					version: context.config.wordpress.version,
+					resolvedVersion: await resolveWordPressVersion( context.config.wordpress.version ).catch( () => null ),
 					phpVersion: context.config.wordpress.phpVersion,
 				},
 				worktree: context.projectRoot,
@@ -103,7 +104,7 @@ export async function main( argv = process.argv.slice( 2 ), cwd = process.cwd() 
 			if ( options.json ) {
 				process.stdout.write( `${ JSON.stringify( result, null, 2 ) }\n` );
 			} else {
-				process.stdout.write( `status: ${ result.status }\nconfig: ${ result.config }\nprovider: ${ result.provider }\nprofile: ${ result.profile }\nwordpress: ${ result.wordpress.version }\nphp: ${ result.wordpress.phpVersion }\nworktree: ${ result.worktree }\n` );
+				process.stdout.write( `status: ${ result.status }\nconfig: ${ result.config }\nprovider: ${ result.provider }\nprofile: ${ result.profile }\nwordpress: ${ result.wordpress.version }${ result.wordpress.resolvedVersion && result.wordpress.resolvedVersion !== result.wordpress.version ? ` (${ result.wordpress.resolvedVersion })` : '' }\nphp: ${ result.wordpress.phpVersion }\nworktree: ${ result.worktree }\n` );
 			}
 			break;
 		}

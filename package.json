@@ -20,10 +20,10 @@
     "lint": "node --check bin/wp-agent-sandbox.js && node --check src/*.js && node --check src/providers/*.js"
   },
   "engines": {
-    "node": ">=20.18.0"
+    "node": ">=22.13.0"
   },
   "dependencies": {
-    "@wordpress/env": "11.10.0",
-    "@wp-playground/cli": "3.1.44"
+    "@wordpress/env": "12.3.0",
+    "@wp-playground/cli": "3.1.68"
   }
 }
