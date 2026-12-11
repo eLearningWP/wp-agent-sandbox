@@ -93,7 +93,7 @@ Place `wp-agent-sandbox.config.json` at the consuming project root. The CLI disc
     "minimal": {
       "wpEnv": {
         "seed": [["plugin", "activate", "example-plugin", "--network"]],
-        "verify": [["plugin", "status", "example-plugin"]]
+        "verify": [["plugin", "is-active", "example-plugin"]]
       },
       "playground": {
         "blueprint": "sandbox/playground/minimal.blueprint.json",
@@ -115,6 +115,18 @@ Playground `httpChecks` are paths requested by `verify`. Redirects are followed 
 Preparation entries marked `"optional": true` run only when selected with `--prepare <id>`. Profiles can compose other profiles with `"extends": ["minimal"]`. Seed commands are ordinary WP-CLI argument arrays, so they can run idempotent project-owned PHP scripts that create plugin tables, options, users, settings, and demo content.
 
 `prepare` and `up` both run mandatory preparation. Use `--force` with either command to ignore `unlessPathExists` guards and rerun selected preparation after dependency-lock or source changes.
+
+## Agent skill
+
+[`skills/wp-agent-sandbox/SKILL.md`](skills/wp-agent-sandbox/SKILL.md) is an agent skill that teaches coding agents when and how to use the CLI: choosing a provider, writing the manifest, the lifecycle commands, and cleanup. Install it once per machine in the shared skills folder that Codex, Cursor and other agents read, and link it into Claude Code's folder:
+
+```sh
+mkdir -p ~/.agents/skills ~/.claude/skills
+ln -s "$PWD/skills/wp-agent-sandbox" ~/.agents/skills/wp-agent-sandbox
+ln -s ~/.agents/skills/wp-agent-sandbox ~/.claude/skills/wp-agent-sandbox
+```
+
+If `~/.agents/skills/wp-agent-sandbox` already exists as a folder (an older hand-installed copy), move it aside first; `ln -s` does not replace a folder. Run it from a clone of this repository kept on `main`, so `git pull` updates the skill. Update the skill in the same pull request as any CLI change that alters commands, options, defaults or provider behavior.
 
 ## Integrating a project
 

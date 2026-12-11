@@ -12,6 +12,7 @@ This repository provides reusable WordPress sandbox orchestration. Keep provider
 - State is disposable and keyed by canonical project path. Cleanup must affect only the selected sandbox.
 - Serialize worktree mutations and replace state atomically so hooks and parallel agents cannot race.
 - Keep the dependency surface small and pin provider packages exactly.
+- Keep `skills/wp-agent-sandbox/SKILL.md` in step with the CLI: update it in the same change as any command, option, default or provider behavior change.
 
 ## Verification
 
