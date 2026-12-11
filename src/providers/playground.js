@@ -4,19 +4,8 @@ import { spawn } from 'node:child_process';
 
 import { packageBinary } from '../package-bin.js';
 import { findAvailablePort } from '../port.js';
+import { isAlive, stopProcess } from '../process.js';
 import { readState, removeState, writeState, ensureStateDirectory } from '../state.js';
-
-function isAlive( pid ) {
-	if ( ! Number.isInteger( pid ) ) {
-		return false;
-	}
-	try {
-		process.kill( pid, 0 );
-		return true;
-	} catch {
-		return false;
-	}
-}
 
 async function waitForHttp( url, pid, timeoutMs = 180000 ) {
 	const startedAt = Date.now();
@@ -73,23 +62,6 @@ export async function fetchFollowingRedirects( url, options = {} ) {
 		current = new URL( location, current );
 	}
 	throw new Error( `Too many redirects for ${ url }.` );
-}
-
-async function stopProcess( state ) {
-	if ( ! isAlive( state?.pid ) ) {
-		return;
-	}
-	try {
-		process.kill( state.pid, 'SIGTERM' );
-	} catch {
-		return;
-	}
-	for ( let attempt = 0; attempt < 20 && isAlive( state.pid ); attempt += 1 ) {
-		await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
-	}
-	if ( isAlive( state.pid ) ) {
-		process.kill( state.pid, 'SIGKILL' );
-	}
 }
 
 function normalizedState( context, pid ) {
@@ -208,7 +180,7 @@ export const playgroundProvider = {
 
 	async stop( context ) {
 		const state = await readState( context.paths );
-		await stopProcess( state );
+		await stopProcess( state?.pid );
 		if ( state ) {
 			await writeState( context.paths, { ...state, status: 'stopped' } );
 		}
@@ -221,7 +193,7 @@ export const playgroundProvider = {
 
 	async destroy( context ) {
 		const state = await readState( context.paths );
-		await stopProcess( state );
+		await stopProcess( state?.pid );
 		await removeState( context.paths );
 	},
 };

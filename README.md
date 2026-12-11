@@ -12,6 +12,7 @@ This is a public source repository. The package remains marked private in `packa
 
 - Node.js 22.13 or newer.
 - Docker Desktop or Docker Engine for the `wp-env` provider.
+- PHP with the `pdo_sqlite` and `zip` extensions for the `native` provider (on `PATH`, or set `WP_AGENT_SANDBOX_PHP` to the binary).
 - Composer or any other host tools declared by the consuming project's preparation steps.
 
 ## Install
@@ -54,6 +55,7 @@ The same manifest can declare installed plugins/themes, WordPress and PHP versio
 ## Provider roles
 
 - Use `wp-env` for authoritative database behavior, MySQL/MariaDB custom tables, multisite/network activation, WP-CLI, and integration verification. The generated runtime disables `wp-env`'s redundant tests environment, so each sandbox starts one development WordPress/PHP runtime and one database runtime.
+- Use `native` where Docker is not available, or for fast single-site work with full WP-CLI: the host's PHP serves the official WordPress release package with PHP's built-in web server, on SQLite through WordPress's SQLite Database Integration plugin. It runs on a server without Docker or root, starts in seconds once downloads are cached, and keeps its database between `stop` and `up`. It is not MySQL-equivalent (SQLite translates MySQL queries, and some plugin SQL needs compatibility shims), runs single-site only, and uses whatever PHP version the host has. Confirm MySQL-specific behavior with `wp-env`, for example in CI.
 - Use Playground for a faster ephemeral, single-site SQLite browser or REST compatibility probe. WordPress Playground cannot run multisite on custom ports, so per-agent multisite validation remains a Docker responsibility.
 - Neither provider reads or changes an existing LocalWP database. A consuming worktree is mounted as code into a new WordPress installation whose state is keyed by the worktree's canonical path.
 
@@ -105,6 +107,8 @@ Place `wp-agent-sandbox.config.json` at the consuming project root. The CLI disc
 `wordpress.version` is optional and defaults to `"latest"`, which installs the newest stable WordPress release in both providers. For wp-env the CLI resolves `"latest"` through the WordPress.org version API and installs the official release package (`downloads.wordpress.org/release/wordpress-<version>.zip`), the same files a real site gets. Default to the latest release; pin a version such as `"6.8"` only when a task requires testing a specific release. A value that is not a release number, such as `"6.8-branch"`, is used as a `WordPress/WordPress` Git ref. `wordpress.phpVersion` is also optional and defaults to `"8.4"`. `wp-agent-sandbox check` reports the configured WordPress and PHP versions, and for `"latest"` the release it currently resolves to (or `null` when WordPress.org cannot be reached).
 
 Because the release package is used, a sandbox has the same bundled themes and plugins as a fresh install: the recent default themes plus Hello Dolly and Akismet (inactive). Older default themes are not installed; list one in `wordpress.themes` when a test needs it, for example `"https://downloads.wordpress.org/theme/twentytwentyone.zip"`.
+
+Native profiles use `native.seed` and `native.verify` (WP-CLI argument arrays) when present and otherwise reuse `wpEnv.seed` and `wpEnv.verify`, so one list of WP-CLI commands serves both providers. `native.httpChecks` are paths requested after the WP-CLI checks. For `wordpress.plugins` and `wordpress.themes` the native provider supports local paths (linked) and `.zip` URLs (downloaded); wp-env's GitHub sources need wp-env. Downloads (WordPress, the SQLite plugin, WP-CLI) are cached in the state home's `cache/` folder and shared between sandboxes.
 
 Playground `httpChecks` are paths requested by `verify`. Redirects are followed with their cookies (Playground's auto-login answers the first request with one), and a check passes only when the final response is 2xx.
 

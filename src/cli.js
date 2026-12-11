@@ -7,14 +7,16 @@ import { prepareProject } from './prepare.js';
 import { sandboxId, statePaths } from './state.js';
 import { resolveWordPressVersion, wpEnvProvider } from './providers/wp-env.js';
 import { playgroundProvider } from './providers/playground.js';
+import { nativeProvider } from './providers/native.js';
 
 const PROVIDERS = {
 	'wp-env': wpEnvProvider,
 	playground: playgroundProvider,
+	native: nativeProvider,
 };
 
 function help() {
-	return `wp-agent-sandbox <command> [options]\n\nCommands:\n  prepare    Prepare the worktree without starting WordPress\n  up         Prepare and start the selected sandbox\n  status     Show normalized sandbox state\n  wp         Proxy WP-CLI arguments (wp-env only; pass after --)\n  verify     Run the selected profile's verification\n  logs       Show provider logs\n  reset      Reset data and reapply the selected profile\n  stop       Stop the sandbox but retain its data\n  destroy    Remove only this worktree's sandbox state\n  check      Validate configuration and profile inheritance\n\nOptions:\n  --config <path>       Explicit configuration file\n  --provider <name>     wp-env or playground\n  --profile <name>      Profile from the project manifest\n  --port <number>       Starting HTTP port\n  --prepare <group>     Run an optional preparation group (repeatable)\n  --force               Rerun preparation even when outputs exist\n  --json                Emit machine-readable output\n`;
+	return `wp-agent-sandbox <command> [options]\n\nCommands:\n  prepare    Prepare the worktree without starting WordPress\n  up         Prepare and start the selected sandbox\n  status     Show normalized sandbox state\n  wp         Proxy WP-CLI arguments (wp-env and native; pass after --)\n  verify     Run the selected profile's verification\n  logs       Show provider logs\n  reset      Reset data and reapply the selected profile\n  stop       Stop the sandbox but retain its data\n  destroy    Remove only this worktree's sandbox state\n  check      Validate configuration and profile inheritance\n\nOptions:\n  --config <path>       Explicit configuration file\n  --provider <name>     wp-env, playground or native\n  --profile <name>      Profile from the project manifest\n  --port <number>       Starting HTTP port\n  --prepare <group>     Run an optional preparation group (repeatable)\n  --force               Rerun preparation even when outputs exist\n  --json                Emit machine-readable output\n`;
 }
 
 function printPreparation( context, report, json ) {

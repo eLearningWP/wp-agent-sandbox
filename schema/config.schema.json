@@ -19,7 +19,7 @@
     "defaults": {
       "type": "object",
       "properties": {
-        "provider": { "enum": ["wp-env", "playground"] },
+        "provider": { "enum": ["wp-env", "playground", "native"] },
         "profile": { "type": "string" },
         "port": { "type": "integer", "minimum": 1024, "maximum": 65535 }
       },
@@ -86,6 +86,16 @@
           "properties": {
             "seed": { "type": "array", "items": { "$ref": "#/$defs/command" } },
             "verify": { "type": "array", "items": { "$ref": "#/$defs/command" } }
+          },
+          "additionalProperties": false
+        },
+        "native": {
+          "type": "object",
+          "description": "Native PHP + SQLite provider. seed and verify are WP-CLI commands and default to wpEnv.seed and wpEnv.verify when omitted.",
+          "properties": {
+            "seed": { "type": "array", "items": { "$ref": "#/$defs/command" } },
+            "verify": { "type": "array", "items": { "$ref": "#/$defs/command" } },
+            "httpChecks": { "type": "array", "items": { "type": "string" } }
           },
           "additionalProperties": false
         },

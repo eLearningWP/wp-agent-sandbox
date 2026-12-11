@@ -36,3 +36,35 @@ export async function runProcess( command, args, options = {} ) {
 		} );
 	} );
 }
+
+export function isAlive( pid ) {
+	if ( ! Number.isInteger( pid ) ) {
+		return false;
+	}
+	try {
+		process.kill( pid, 0 );
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Stops a detached server: SIGTERM, then SIGKILL after two seconds.
+ */
+export async function stopProcess( pid ) {
+	if ( ! isAlive( pid ) ) {
+		return;
+	}
+	try {
+		process.kill( pid, 'SIGTERM' );
+	} catch {
+		return;
+	}
+	for ( let attempt = 0; attempt < 20 && isAlive( pid ); attempt += 1 ) {
+		await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
+	}
+	if ( isAlive( pid ) ) {
+		process.kill( pid, 'SIGKILL' );
+	}
+}
