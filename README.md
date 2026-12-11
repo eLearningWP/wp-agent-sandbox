@@ -116,6 +116,18 @@ Preparation entries marked `"optional": true` run only when selected with `--pre
 
 `prepare` and `up` both run mandatory preparation. Use `--force` with either command to ignore `unlessPathExists` guards and rerun selected preparation after dependency-lock or source changes.
 
+## Agent skill
+
+[`skills/wp-agent-sandbox/SKILL.md`](skills/wp-agent-sandbox/SKILL.md) is an agent skill that teaches coding agents when and how to use the CLI: choosing a provider, writing the manifest, the lifecycle commands, and cleanup. Install it once per machine in the shared skills folder that Codex, Cursor and other agents read, and link it into Claude Code's folder:
+
+```sh
+mkdir -p ~/.agents/skills ~/.claude/skills
+ln -s "$PWD/skills/wp-agent-sandbox" ~/.agents/skills/wp-agent-sandbox
+ln -s ~/.agents/skills/wp-agent-sandbox ~/.claude/skills/wp-agent-sandbox
+```
+
+Run it from a clone of this repository kept on `main`, so `git pull` updates the skill. Update the skill in the same pull request as any CLI change that alters commands, options, defaults or provider behavior.
+
 ## Integrating a project
 
 1. Pin an exact public commit as a development dependency; an HTTPS archive works on cloud agents without GitHub SSH credentials.
