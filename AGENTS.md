@@ -22,4 +22,4 @@ npm test
 npm run lint
 ```
 
-Provider changes also require a real smoke test against an example consuming project before release.
+Provider changes also require a real smoke test against an example consuming project before release. `examples/minimal-plugin` is that project: the `Provider smoke test` workflow starts, verifies and destroys it with each provider on pull requests that touch the engine, and can be run manually.

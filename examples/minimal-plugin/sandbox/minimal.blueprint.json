@@ -1,0 +1,6 @@
+{
+	"login": true,
+	"steps": [
+		{ "step": "activatePlugin", "pluginPath": "example-plugin/example-plugin.php" }
+	]
+}
