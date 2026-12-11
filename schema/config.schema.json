@@ -46,7 +46,7 @@
         "themes": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "wp-env theme sources to install. wp-env sandboxes otherwise keep only the current default core theme."
+          "description": "wp-env theme sources to install in addition to the default themes in the WordPress release package."
         }
       },
       "additionalProperties": false

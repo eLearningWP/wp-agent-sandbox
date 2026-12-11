@@ -2,11 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-	bundledThemePruneScript,
 	normalizeStatus,
-	parsePruneOutput,
 	resolveWordPressVersion,
-	themeSourceSlug,
 	wpEnvCore,
 } from '../src/providers/wp-env.js';
 
@@ -50,21 +47,4 @@ test( 'resolves latest through the WordPress.org version API and keeps pinned ve
 	assert.equal( await resolveWordPressVersion( undefined, fetchLatest ), '7.2' );
 	assert.equal( await resolveWordPressVersion( '6.8', () => assert.fail( 'no network for pinned versions' ) ), '6.8' );
 	await assert.rejects( resolveWordPressVersion( 'latest', async () => ( { ok: false, status: 503 } ) ), /HTTP 503/ );
-} );
-
-test( 'derives directory names of manifest theme sources', () => {
-	assert.equal( themeSourceSlug( 'https://downloads.wordpress.org/theme/twentytwentyfour.1.3.zip' ), 'twentytwentyfour' );
-	assert.equal( themeSourceSlug( 'WordPress/twentytwentyone#main' ), 'twentytwentyone' );
-	assert.equal( themeSourceSlug( './themes/custom/' ), 'custom' );
-} );
-
-test( 'builds the bundled-theme prune script and reads its marker line', () => {
-	const script = bundledThemePruneScript( [ "it's" ] );
-	assert.match( script, /json_decode\( '\["it\\'s"\]', true \)/ );
-	assert.match( script, /WP_DEFAULT_THEME/ );
-	assert.deepEqual(
-		parsePruneOutput( 'ℹ Starting\nWP_AGENT_SANDBOX_PRUNE:["twentyten","twentytwentyfive"]\n✔ Ran' ),
-		[ 'twentyten', 'twentytwentyfive' ]
-	);
-	assert.throws( () => parsePruneOutput( 'nothing' ), /bundled theme list/ );
 } );
