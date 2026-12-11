@@ -118,15 +118,18 @@ Preparation entries marked `"optional": true` run only when selected with `--pre
 
 ## Agent skill
 
-[`skills/wp-agent-sandbox/SKILL.md`](skills/wp-agent-sandbox/SKILL.md) is an agent skill that teaches coding agents when and how to use the CLI: choosing a provider, writing the manifest, the lifecycle commands, and cleanup. Install it once per machine in the shared skills folder that Codex, Cursor and other agents read, and link it into Claude Code's folder:
+[`skills/wp-agent-sandbox/SKILL.md`](skills/wp-agent-sandbox/SKILL.md) is an agent skill that teaches coding agents when and how to use the CLI: choosing a provider, writing the manifest, the lifecycle commands, and cleanup. The global install includes it, so the skill always matches the installed CLI. Link it once per machine into the shared skills folder that Codex, Cursor and other agents read, and from there into Claude Code's folder:
 
 ```sh
+npm install --global github:eLearningWP/wp-agent-sandbox
 mkdir -p ~/.agents/skills ~/.claude/skills
-ln -s "$PWD/skills/wp-agent-sandbox" ~/.agents/skills/wp-agent-sandbox
-ln -s ~/.agents/skills/wp-agent-sandbox ~/.claude/skills/wp-agent-sandbox
+ln -sfn "$(npm root -g)/wp-agent-sandbox/skills/wp-agent-sandbox" ~/.agents/skills/wp-agent-sandbox
+ln -sfn ~/.agents/skills/wp-agent-sandbox ~/.claude/skills/wp-agent-sandbox
 ```
 
-If `~/.agents/skills/wp-agent-sandbox` already exists as a folder (an older hand-installed copy), move it aside first; `ln -s` does not replace a folder. Run it from a clone of this repository kept on `main`, so `git pull` updates the skill. Update the skill in the same pull request as any CLI change that alters commands, options, defaults or provider behavior.
+Reinstalling the CLI updates the skill in place. The global folder belongs to the active Node version, so after switching Node versions (for example with nvm), reinstall the CLI and run the first `ln` again; otherwise the link keeps pointing at the old version, and breaks if that version is removed. If `~/.agents/skills/wp-agent-sandbox` already exists as a folder (an older hand-installed copy), move it aside first; `ln -sfn` does not replace a folder.
+
+Update the skill in the same pull request as any CLI change that alters commands, options, defaults or provider behavior.
 
 ## Integrating a project
 
