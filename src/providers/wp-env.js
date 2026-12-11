@@ -20,6 +20,10 @@ function generatedConfigPath( context ) {
 const VERSION_CHECK_URL = 'https://api.wordpress.org/core/version-check/1.7/';
 const RELEASE_VERSION = /^\d+\.\d+(\.\d+)?(-(alpha|beta|rc)\d*)?$/i;
 
+export function isReleaseVersion( version ) {
+	return RELEASE_VERSION.test( version ?? '' );
+}
+
 /**
  * Resolves "latest" to the newest stable WordPress release number using the
  * WordPress.org version-check API. Pinned versions pass through unchanged.

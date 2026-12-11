@@ -107,3 +107,19 @@ test( 'rejects empty explicit WordPress or PHP versions', async () => {
 		await rm( directory, { recursive: true, force: true } );
 	}
 } );
+
+test( 'rejects wordpress.config values that cannot become PHP constants', async () => {
+	const directory = await mkdtemp( path.join( os.tmpdir(), 'wp-agent-sandbox-config-' ) );
+	try {
+		for ( const [ wpConfig, message ] of [
+			[ { LIST: [ 1, 2 ] }, /must be a string, number, boolean or null/ ],
+			[ { 'BAD-NAME': true }, /not a valid PHP constant name/ ],
+		] ) {
+			const config = { ...baseConfig, wordpress: { ...baseConfig.wordpress, config: wpConfig } };
+			await writeFile( path.join( directory, CONFIG_FILENAME ), JSON.stringify( config ), 'utf8' );
+			await assert.rejects( loadConfig( directory ), message );
+		}
+	} finally {
+		await rm( directory, { recursive: true, force: true } );
+	}
+} );

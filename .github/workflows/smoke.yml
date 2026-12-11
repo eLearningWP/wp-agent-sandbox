@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        provider: [wp-env, playground]
+        provider: [wp-env, playground, native]
     env:
       WP_AGENT_SANDBOX_HOME: ${{ github.workspace }}/.sandbox-state
     defaults:
@@ -35,6 +35,14 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Set up PHP
+        if: matrix.provider == 'native'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite, zip
+          coverage: none
+
       - name: Install dependencies
         working-directory: .
         run: npm ci
@@ -46,14 +54,14 @@ jobs:
         run: node ../../bin/wp-agent-sandbox.js verify --provider ${{ matrix.provider }}
 
       - name: Check WordPress version and PHP
-        if: matrix.provider == 'wp-env'
+        if: matrix.provider != 'playground'
         run: |
           latest=$(curl -fsS https://api.wordpress.org/core/version-check/1.7/ | jq -r '.offers[0].version')
-          info=$(node ../../bin/wp-agent-sandbox.js wp -- eval 'echo "SMOKE wp=" . get_bloginfo( "version" ) . " php=" . PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION . "\n";')
+          info=$(node ../../bin/wp-agent-sandbox.js wp --provider ${{ matrix.provider }} -- eval 'echo "SMOKE wp=" . get_bloginfo( "version" ) . " php=" . PHP_MAJOR_VERSION . "." . PHP_MINOR_VERSION . "\n";')
           echo "$info"
           installed=$(echo "$info" | sed -n 's/.*SMOKE wp=\([^ ]*\).*/\1/p')
           php=$(echo "$info" | sed -n 's/.*SMOKE wp=[^ ]* php=\([0-9.]*\).*/\1/p')
-          node ../../bin/wp-agent-sandbox.js wp -- theme list --fields=name,status
+          node ../../bin/wp-agent-sandbox.js wp --provider ${{ matrix.provider }} -- theme list --fields=name,status
           echo "latest=$latest installed=$installed php=$php"
           test "$installed" = "$latest"
           test "$php" = "8.4"

@@ -4,19 +4,8 @@ import { spawn } from 'node:child_process';
 
 import { packageBinary } from '../package-bin.js';
 import { findAvailablePort } from '../port.js';
+import { isAlive, isSandboxProcess, processStartTime, stopProcess, stopSandboxProcess } from '../process.js';
 import { readState, removeState, writeState, ensureStateDirectory } from '../state.js';
-
-function isAlive( pid ) {
-	if ( ! Number.isInteger( pid ) ) {
-		return false;
-	}
-	try {
-		process.kill( pid, 0 );
-		return true;
-	} catch {
-		return false;
-	}
-}
 
 async function waitForHttp( url, pid, timeoutMs = 180000 ) {
 	const startedAt = Date.now();
@@ -73,23 +62,6 @@ export async function fetchFollowingRedirects( url, options = {} ) {
 		current = new URL( location, current );
 	}
 	throw new Error( `Too many redirects for ${ url }.` );
-}
-
-async function stopProcess( state ) {
-	if ( ! isAlive( state?.pid ) ) {
-		return;
-	}
-	try {
-		process.kill( state.pid, 'SIGTERM' );
-	} catch {
-		return;
-	}
-	for ( let attempt = 0; attempt < 20 && isAlive( state.pid ); attempt += 1 ) {
-		await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
-	}
-	if ( isAlive( state.pid ) ) {
-		process.kill( state.pid, 'SIGKILL' );
-	}
 }
 
 function normalizedState( context, pid ) {
@@ -159,6 +131,7 @@ export const playgroundProvider = {
 		try {
 			await waitForHttp( `http://127.0.0.1:${ context.port }/`, child.pid );
 		} catch ( error ) {
+			await stopProcess( child.pid );
 			let log = '';
 			try {
 				log = await readFile( context.paths.log, 'utf8' );
@@ -166,7 +139,7 @@ export const playgroundProvider = {
 			throw new Error( `${ error.message }${ log ? `\n${ log }` : '' }` );
 		}
 
-		const state = normalizedState( context, child.pid );
+		const state = { ...normalizedState( context, child.pid ), pidStartTime: await processStartTime( child.pid ) };
 		await writeState( context.paths, state );
 		return state;
 	},
@@ -176,7 +149,7 @@ export const playgroundProvider = {
 		if ( ! state ) {
 			return null;
 		}
-		return { ...state, status: isAlive( state.pid ) ? 'running' : 'stopped' };
+		return { ...state, status: await isSandboxProcess( state ) ? 'running' : 'stopped' };
 	},
 
 	async wp() {
@@ -208,7 +181,7 @@ export const playgroundProvider = {
 
 	async stop( context ) {
 		const state = await readState( context.paths );
-		await stopProcess( state );
+		await stopSandboxProcess( state );
 		if ( state ) {
 			await writeState( context.paths, { ...state, status: 'stopped' } );
 		}
@@ -221,7 +194,7 @@ export const playgroundProvider = {
 
 	async destroy( context ) {
 		const state = await readState( context.paths );
-		await stopProcess( state );
+		await stopSandboxProcess( state );
 		await removeState( context.paths );
 	},
 };

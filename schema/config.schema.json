@@ -19,7 +19,7 @@
     "defaults": {
       "type": "object",
       "properties": {
-        "provider": { "enum": ["wp-env", "playground"] },
+        "provider": { "enum": ["wp-env", "playground", "native"] },
         "profile": { "type": "string" },
         "port": { "type": "integer", "minimum": 1024, "maximum": 65535 }
       },
@@ -41,7 +41,12 @@
           "description": "PHP version. Defaults to 8.4 when omitted."
         },
         "multisite": { "type": "boolean" },
-        "config": { "type": "object" },
+        "config": {
+          "type": "object",
+          "description": "PHP constants for wp-config.php: valid constant names with string, number, boolean or null values.",
+          "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+          "additionalProperties": { "type": ["string", "number", "boolean", "null"] }
+        },
         "plugins": { "type": "array", "items": { "type": "string" } },
         "themes": {
           "type": "array",
@@ -86,6 +91,16 @@
           "properties": {
             "seed": { "type": "array", "items": { "$ref": "#/$defs/command" } },
             "verify": { "type": "array", "items": { "$ref": "#/$defs/command" } }
+          },
+          "additionalProperties": false
+        },
+        "native": {
+          "type": "object",
+          "description": "Native PHP + SQLite provider. seed and verify are WP-CLI commands and default to wpEnv.seed and wpEnv.verify when omitted.",
+          "properties": {
+            "seed": { "type": "array", "items": { "$ref": "#/$defs/command" } },
+            "verify": { "type": "array", "items": { "$ref": "#/$defs/command" } },
+            "httpChecks": { "type": "array", "items": { "type": "string" } }
           },
           "additionalProperties": false
         },

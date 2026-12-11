@@ -71,6 +71,19 @@ function validateConfig( config ) {
 	if ( undefined !== config.wordpress.phpVersion ) {
 		assertString( config.wordpress.phpVersion, 'wordpress.phpVersion' );
 	}
+	if ( undefined !== config.wordpress.config ) {
+		if ( ! config.wordpress.config || 'object' !== typeof config.wordpress.config || Array.isArray( config.wordpress.config ) ) {
+			throw new Error( 'wordpress.config must be an object of constant names to values.' );
+		}
+		for ( const [ name, value ] of Object.entries( config.wordpress.config ) ) {
+			if ( ! /^[A-Za-z_][A-Za-z0-9_]*$/.test( name ) ) {
+				throw new Error( `wordpress.config key "${ name }" is not a valid PHP constant name.` );
+			}
+			if ( null !== value && ! [ 'string', 'number', 'boolean' ].includes( typeof value ) ) {
+				throw new Error( `wordpress.config.${ name } must be a string, number, boolean or null.` );
+			}
+		}
+	}
 	if ( ! config.profiles || 0 === Object.keys( config.profiles ).length ) {
 		throw new Error( 'At least one profile is required.' );
 	}
@@ -86,6 +99,11 @@ function validateConfig( config ) {
 		}
 		for ( const [ index, command ] of ( profile.wpEnv?.verify ?? [] ).entries() ) {
 			validateCommand( command, `profiles.${ profileName }.wpEnv.verify[${ index }]` );
+		}
+		for ( const key of [ 'seed', 'verify' ] ) {
+			for ( const [ index, command ] of ( profile.native?.[ key ] ?? [] ).entries() ) {
+				validateCommand( command, `profiles.${ profileName }.native.${ key }[${ index }]` );
+			}
 		}
 	}
 }
@@ -107,6 +125,18 @@ export function normalizeConfig( config ) {
 	};
 }
 
+// Lists that only some layers define stay undefined, so the native provider
+// can tell "no native.seed" (fall back to wpEnv.seed) from an empty list.
+function mergeCommandLists( base = {}, addition = {} ) {
+	const merged = {};
+	for ( const key of [ 'seed', 'verify', 'httpChecks' ] ) {
+		if ( undefined !== base[ key ] || undefined !== addition[ key ] ) {
+			merged[ key ] = [ ...( base[ key ] ?? [] ), ...( addition[ key ] ?? [] ) ];
+		}
+	}
+	return merged;
+}
+
 function mergeProfile( base, addition ) {
 	return {
 		...base,
@@ -116,6 +146,11 @@ function mergeProfile( base, addition ) {
 			...( addition.wpEnv ?? {} ),
 			seed: [ ...( base.wpEnv?.seed ?? [] ), ...( addition.wpEnv?.seed ?? [] ) ],
 			verify: [ ...( base.wpEnv?.verify ?? [] ), ...( addition.wpEnv?.verify ?? [] ) ],
+		},
+		native: {
+			...( base.native ?? {} ),
+			...( addition.native ?? {} ),
+			...mergeCommandLists( base.native, addition.native ),
 		},
 		playground: {
 			...( base.playground ?? {} ),

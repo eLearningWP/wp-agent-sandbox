@@ -5,7 +5,7 @@ This repository provides reusable WordPress sandbox orchestration. Keep provider
 ## Principles
 
 - Worktree isolation is the primary contract: never attach to or mutate an unrelated WordPress installation.
-- Docker `wp-env` with MariaDB is authoritative. Playground is an optional quick provider and must not be represented as MySQL-equivalent.
+- Docker `wp-env` with MariaDB is authoritative. `native` (host PHP + SQLite) and Playground are Docker-free providers and must not be represented as MySQL-equivalent.
 - All lifecycle commands must work without a graphical desktop and expose machine-readable status.
 - Preparation must remain independently invokable and must never imply provider startup.
 - Use argument-array process spawning; do not pass project configuration through a shell.

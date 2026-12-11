@@ -24,6 +24,9 @@
           ["eval", "if ( ! rest_do_request( '/example/v1/ping' )->get_data()['pong'] ) { WP_CLI::error( 'Example route failed.' ); }"]
         ]
       },
+      "native": {
+        "httpChecks": ["/wp-json/example/v1/ping", "/wp-admin"]
+      },
       "playground": {
         "blueprint": "sandbox/minimal.blueprint.json",
         "httpChecks": ["/wp-json/example/v1/ping"]
