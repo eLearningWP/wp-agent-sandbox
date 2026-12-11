@@ -71,6 +71,19 @@ function validateConfig( config ) {
 	if ( undefined !== config.wordpress.phpVersion ) {
 		assertString( config.wordpress.phpVersion, 'wordpress.phpVersion' );
 	}
+	if ( undefined !== config.wordpress.config ) {
+		if ( ! config.wordpress.config || 'object' !== typeof config.wordpress.config || Array.isArray( config.wordpress.config ) ) {
+			throw new Error( 'wordpress.config must be an object of constant names to values.' );
+		}
+		for ( const [ name, value ] of Object.entries( config.wordpress.config ) ) {
+			if ( ! /^[A-Za-z_][A-Za-z0-9_]*$/.test( name ) ) {
+				throw new Error( `wordpress.config key "${ name }" is not a valid PHP constant name.` );
+			}
+			if ( null !== value && ! [ 'string', 'number', 'boolean' ].includes( typeof value ) ) {
+				throw new Error( `wordpress.config.${ name } must be a string, number, boolean or null.` );
+			}
+		}
+	}
 	if ( ! config.profiles || 0 === Object.keys( config.profiles ).length ) {
 		throw new Error( 'At least one profile is required.' );
 	}

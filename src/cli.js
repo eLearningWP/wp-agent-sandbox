@@ -75,6 +75,7 @@ function contextFrom( loaded, options ) {
 		profileName,
 		profile: resolveProfile( config, profileName ),
 		port,
+		json: Boolean( options.json ),
 		id,
 		paths: statePaths( config.name, projectRoot, providerName ),
 	};

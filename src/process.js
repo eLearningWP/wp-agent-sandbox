@@ -1,4 +1,5 @@
 import { spawn } from 'node:child_process';
+import { readFile } from 'node:fs/promises';
 
 export async function runProcess( command, args, options = {} ) {
 	return new Promise( ( resolve, reject ) => {
@@ -66,5 +67,50 @@ export async function stopProcess( pid ) {
 	}
 	if ( isAlive( pid ) ) {
 		process.kill( pid, 'SIGKILL' );
+	}
+}
+
+/**
+ * A stable fingerprint of when a process started, so a saved pid that the
+ * operating system has reused for another program is not mistaken for ours.
+ * Linux reads /proc; other systems ask ps. Returns null when unknown.
+ */
+export async function processStartTime( pid ) {
+	if ( ! isAlive( pid ) ) {
+		return null;
+	}
+	try {
+		const stat = await readFile( `/proc/${ pid }/stat`, 'utf8' );
+		// Field 22 (starttime) follows the parenthesised command name.
+		return stat.slice( stat.lastIndexOf( ')' ) + 2 ).split( ' ' )[ 19 ] ?? null;
+	} catch {}
+	try {
+		const result = await runProcess( 'ps', [ '-o', 'lstart=', '-p', String( pid ) ], { allowFailure: true } );
+		return result.stdout.trim() || null;
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * True when the pid in saved state is still the process the sandbox started.
+ * State without a recorded start time (older versions) only checks the pid.
+ */
+export async function isSandboxProcess( state ) {
+	if ( ! isAlive( state?.pid ) ) {
+		return false;
+	}
+	if ( ! state.pidStartTime ) {
+		return true;
+	}
+	return await processStartTime( state.pid ) === state.pidStartTime;
+}
+
+/**
+ * Stops the server in saved state only if it is still the sandbox's process.
+ */
+export async function stopSandboxProcess( state ) {
+	if ( await isSandboxProcess( state ) ) {
+		await stopProcess( state.pid );
 	}
 }
