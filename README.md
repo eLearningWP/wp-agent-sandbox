@@ -93,7 +93,7 @@ Place `wp-agent-sandbox.config.json` at the consuming project root. The CLI disc
     "minimal": {
       "wpEnv": {
         "seed": [["plugin", "activate", "example-plugin", "--network"]],
-        "verify": [["plugin", "status", "example-plugin"]]
+        "verify": [["plugin", "is-active", "example-plugin"]]
       },
       "playground": {
         "blueprint": "sandbox/playground/minimal.blueprint.json",
@@ -126,7 +126,7 @@ ln -s "$PWD/skills/wp-agent-sandbox" ~/.agents/skills/wp-agent-sandbox
 ln -s ~/.agents/skills/wp-agent-sandbox ~/.claude/skills/wp-agent-sandbox
 ```
 
-Run it from a clone of this repository kept on `main`, so `git pull` updates the skill. Update the skill in the same pull request as any CLI change that alters commands, options, defaults or provider behavior.
+If `~/.agents/skills/wp-agent-sandbox` already exists as a folder (an older hand-installed copy), move it aside first; `ln -s` does not replace a folder. Run it from a clone of this repository kept on `main`, so `git pull` updates the skill. Update the skill in the same pull request as any CLI change that alters commands, options, defaults or provider behavior.
 
 ## Integrating a project
 

@@ -50,7 +50,7 @@ The project being tested needs a `wp-agent-sandbox.config.json` at its root (the
     "minimal": {
       "wpEnv": {
         "seed": [["plugin", "activate", "example-plugin"]],
-        "verify": [["plugin", "status", "example-plugin"]]
+        "verify": [["plugin", "is-active", "example-plugin"]]
       },
       "native": {
         "httpChecks": ["/wp-json/"]
@@ -70,10 +70,11 @@ Notes:
 - Both wp-env and native install the official WordPress.org release package, so a sandbox matches a fresh install: recent default themes plus Hello Dolly and Akismet (inactive). Older default themes are NOT present — add one to `wordpress.themes` (e.g. `"https://downloads.wordpress.org/theme/twentytwentyone.zip"`) when a test needs it.
 - `wordpress.config` sets `wp-config.php` constants: valid constant names with string, number, boolean or null values.
 - The config `name` and `project.slug` identify the mounted plugin; `entrypoint` is the main plugin file relative to the project root.
+- `verify` passes or fails on each command's exit code, so use commands that fail when the check fails: `plugin is-active` (not `plugin status`, which succeeds for an inactive plugin), or `eval` that calls `WP_CLI::error()`.
 - `seed` entries are WP-CLI argument arrays run after install (activate plugins, set options, run idempotent PHP seed scripts, create users/content). `native.seed`/`native.verify` are used when set; otherwise native reuses `wpEnv.seed`/`wpEnv.verify`, so one WP-CLI list usually serves both.
 - `httpChecks` (native and playground) are paths requested by `verify` after any WP-CLI checks; redirects are followed with cookies and a check passes only on a final 2xx.
 - On native, changing `wordpress.version` replaces core files but keeps `wp-content` and the database.
-- Extra plugins (e.g. Elementor) can be declared in `wordpress.plugins` or installed at seed time with `["plugin", "install", "elementor", "--activate"]`.
+- Extra plugins (e.g. Elementor): the simplest route is a seed command, `["plugin", "install", "elementor", "--activate"]`. `wordpress.plugins` entries are sources, not WordPress.org names: a local path, a `.zip` URL (e.g. `"https://downloads.wordpress.org/plugin/elementor.latest-stable.zip"`) or, on wp-env only, a GitHub `owner/repo`.
 - Profiles can compose with `"extends": ["minimal"]`. Mandatory `prepare` entries (composer/npm builds) run on both `prepare` and `up`; entries marked `"optional": true` run only with `--prepare <id>`. Add `--force` to ignore `unlessPathExists` guards and rebuild after lockfile or source changes.
 
 ## Lifecycle commands
@@ -91,6 +92,10 @@ wp-agent-sandbox stop                  # stop, keep data
 wp-agent-sandbox destroy               # remove this worktree's sandbox state
 ```
 
+If the project defines `sandbox:*` npm scripts or pins `wp-agent-sandbox` as a devDependency, run those (`npm run sandbox:up -- --profile <name> --json`, `npx wp-agent-sandbox …`) so you use the version the project was tested with; use the global CLI only when the project has neither.
+
+`up` is safe to repeat: when the sandbox is already running with the same profile it returns the existing one. With a different profile it fails; run `reset --profile <name>` (wipes the data and applies that profile) or `destroy` first. Check `status --json` to reuse a running sandbox instead of starting another.
+
 Add `--provider native` (or `playground`) to every command for a sandbox started with that provider. `--port <n>` sets the starting port; if it is taken, `up` moves to the next free one and reports the URL it actually used.
 
 ## Agent policy
@@ -99,7 +104,9 @@ Add `--provider native` (or `playground`) to every command for a sandbox started
 - Start a provider (`up`) only when a task actually needs a running WordPress (integration or browser verification); use `prepare` alone for dependency setup.
 - If Docker is not running or not installed, use `--provider native` rather than building a custom PHP environment.
 - Use the URL from `status --json`/`up --json` with curl, HTTP tools, or a headless browser. Admin credentials are `admin` / `password` on wp-env and native.
-- Use `wp-agent-sandbox wp -- <args>` for all WP-CLI needs (option reads, plugin activation, user creation).
+- Use `wp-agent-sandbox wp -- <args>` for all WP-CLI needs (option reads, plugin activation, user creation). On wp-env the output is wrapped in wp-env status lines; when a script parses it, print a marker (`wp -- eval 'echo "RESULT=" . get_bloginfo( "version" ) . "\n";'`) and extract that line.
+- Never delete or uninstall the plugin under test (`wp plugin delete|uninstall <slug>`, or Delete in wp-admin): the sandbox's copy is a link or mount of the worktree itself, so WordPress would delete the real source files. Deactivate it instead; use `reset` or `destroy` to start over.
+- When a page or request fails or returns empty, read `wp-agent-sandbox logs` before guessing. On native, PHP errors go to WordPress's `debug.log` (included in `logs`) and are never shown on the page; on wp-env, `logs` shows the containers' output.
 - Never run `up` from a generic workspace-start or checkout hook; hooks and CI should call `prepare` only.
 - Sandbox state lives in `~/.cache/wp-agent-sandbox` (override with `WP_AGENT_SANDBOX_HOME`); native's downloads (WordPress, SQLite plugin, WP-CLI) are cached in its `cache/` folder and shared. It never touches LocalWP databases.
 - Stop (`stop`) or clean up (`destroy`) the sandbox when the task is done; state is disposable and keyed to the worktree path.
